@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Masarak.Application.Interfaces;
+﻿using Masarak.Application.Interfaces;
+using Masarak.Infrastructure.Email;
 using Masarak.Infrastructure.Identity;
 using Masarak.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,10 @@ public static class DependencyInjection
         services.AddScoped<IIdentityService, IdentityService>();
 
         services.AddScoped<ITokenService, JwtTokenService>();
+
+        services.AddScoped<IRecruiterRepository, RecruiterRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IEmailService, SmtpEmailService>();
 
         return services;
     }

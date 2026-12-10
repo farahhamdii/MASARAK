@@ -46,13 +46,11 @@ builder.Services.AddMediatR(cfg =>
         typeof(RegisterCandidateCommand).Assembly));
 
 // Validators
-builder.Services.AddScoped<
-    IValidator<RegisterCandidateCommand>,
-    RegisterCandidateValidator>();
+//builder.Services.AddScoped<IValidator<RegisterCandidateCommand>, RegisterCandidateValidator>();
 
-builder.Services.AddScoped<
-    IValidator<LoginCommand>,
-    LoginValidator>();
+//builder.Services.AddScoped<IValidator<LoginCommand>,LoginValidator>();
+
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterCandidateValidator>();
 
 // JWT Authentication
 var secretKey = builder.Configuration["JwtSettings:SecretKey"]

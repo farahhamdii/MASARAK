@@ -22,4 +22,14 @@ public interface IIdentityService
         string refreshToken,
         Guid userId,
         CancellationToken cancellationToken);
+
+    Task<RegisterCandidateResult> RegisterUserAsync(
+    string fullName,
+    string email,
+    string password,
+    string role,
+    CancellationToken cancellationToken);
+
+    Task<string?> GetEmailByUserIdAsync(Guid userId,
+        CancellationToken cancellationToken);
 }

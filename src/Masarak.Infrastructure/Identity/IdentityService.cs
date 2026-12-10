@@ -27,86 +27,86 @@ public class IdentityService : IIdentityService
     }
 
     // REGISTER
-    public async Task<RegisterCandidateResult> RegisterCandidateAsync(
-        string fullName,
-        string email,
-        string password,
-        CancellationToken cancellationToken)
-    {
-        var existingUser = await _userManager.FindByEmailAsync(email);
+    //public async Task<RegisterCandidateResult> RegisterCandidateAsync(
+    //    string fullName,
+    //    string email,
+    //    string password,
+    //    CancellationToken cancellationToken)
+    //{
+    //    var existingUser = await _userManager.FindByEmailAsync(email);
 
-        if (existingUser != null)
-        {
-            return new RegisterCandidateResult
-            {
-                Succeeded = false,
-                Errors = new List<string>
-                {
-                    "Email is already registered."
-                }
-            };
-        }
+    //    if (existingUser != null)
+    //    {
+    //        return new RegisterCandidateResult
+    //        {
+    //            Succeeded = false,
+    //            Errors = new List<string>
+    //            {
+    //                "Email is already registered."
+    //            }
+    //        };
+    //    }
 
-        const string candidateRole = "CANDIDATE";
+    //    const string candidateRole = "CANDIDATE";
 
-        if (!await _roleManager.RoleExistsAsync(candidateRole))
-        {
-            return new RegisterCandidateResult
-            {
-                Succeeded = false,
-                Errors = new List<string>
-                {
-                    "CANDIDATE role has not been seeded."
-                }
-            };
-        }
+    //    if (!await _roleManager.RoleExistsAsync(candidateRole))
+    //    {
+    //        return new RegisterCandidateResult
+    //        {
+    //            Succeeded = false,
+    //            Errors = new List<string>
+    //            {
+    //                "CANDIDATE role has not been seeded."
+    //            }
+    //        };
+    //    }
 
-        var user = new ApplicationUser
-        {
-            FullName = fullName,
-            Email = email,
-            UserName = email,
-            IsActive = true,
-            CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+    //    var user = new ApplicationUser
+    //    {
+    //        FullName = fullName,
+    //        Email = email,
+    //        UserName = email,
+    //        IsActive = true,
+    //        CreatedAt = DateTimeOffset.UtcNow,
+    //        UpdatedAt = DateTimeOffset.UtcNow
+    //    };
 
-        var createResult = await _userManager.CreateAsync(user, password);
+    //    var createResult = await _userManager.CreateAsync(user, password);
 
-        if (!createResult.Succeeded)
-        {
-            return new RegisterCandidateResult
-            {
-                Succeeded = false,
-                Errors = createResult.Errors
-                    .Select(e => e.Description)
-                    .ToList()
-            };
-        }
+    //    if (!createResult.Succeeded)
+    //    {
+    //        return new RegisterCandidateResult
+    //        {
+    //            Succeeded = false,
+    //            Errors = createResult.Errors
+    //                .Select(e => e.Description)
+    //                .ToList()
+    //        };
+    //    }
 
-        var addRoleResult = await _userManager.AddToRoleAsync(
-            user,
-            candidateRole);
+    //    var addRoleResult = await _userManager.AddToRoleAsync(
+    //        user,
+    //        candidateRole);
 
-        if (!addRoleResult.Succeeded)
-        {
-            await _userManager.DeleteAsync(user);
+    //    if (!addRoleResult.Succeeded)
+    //    {
+    //        await _userManager.DeleteAsync(user);
 
-            return new RegisterCandidateResult
-            {
-                Succeeded = false,
-                Errors = addRoleResult.Errors
-                    .Select(e => e.Description)
-                    .ToList()
-            };
-        }
+    //        return new RegisterCandidateResult
+    //        {
+    //            Succeeded = false,
+    //            Errors = addRoleResult.Errors
+    //                .Select(e => e.Description)
+    //                .ToList()
+    //        };
+    //    }
 
-        return new RegisterCandidateResult
-        {
-            Succeeded = true,
-            UserId = user.Id.ToString()
-        };
-    }
+    //    return new RegisterCandidateResult
+    //    {
+    //        Succeeded = true,
+    //        UserId = user.Id.ToString()
+    //    };
+    //}
 
     // LOGIN
     public async Task<LoginResult> LoginAsync(
@@ -290,5 +290,57 @@ public class IdentityService : IIdentityService
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
+    }
+
+    public Task<RegisterCandidateResult> RegisterCandidateAsync(
+    string fullName, string email, string password, CancellationToken cancellationToken)
+    => RegisterUserAsync(fullName, email, password, "CANDIDATE", cancellationToken);
+
+    public async Task<RegisterCandidateResult> RegisterUserAsync(
+        string fullName, string email, string password, string role, CancellationToken cancellationToken)
+    {
+        var existingUser = await _userManager.FindByEmailAsync(email);
+        if (existingUser != null)
+            return new RegisterCandidateResult { Succeeded = false, Errors = new() { "Email is already registered." } };
+
+        if (!await _roleManager.RoleExistsAsync(role))
+            return new RegisterCandidateResult { Succeeded = false, Errors = new() { $"{role} role has not been seeded." } };
+
+        var user = new ApplicationUser
+        {
+            FullName = fullName,
+            Email = email,
+            UserName = email,
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+
+        var createResult = await _userManager.CreateAsync(user, password);
+        if (!createResult.Succeeded)
+            return new RegisterCandidateResult
+            {
+                Succeeded = false,
+                Errors = createResult.Errors.Select(e => e.Description).ToList()
+            };
+
+        var addRoleResult = await _userManager.AddToRoleAsync(user, role);
+        if (!addRoleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(user);
+            return new RegisterCandidateResult
+            {
+                Succeeded = false,
+                Errors = addRoleResult.Errors.Select(e => e.Description).ToList()
+            };
+        }
+
+        return new RegisterCandidateResult { Succeeded = true, UserId = user.Id.ToString() };
+    }
+
+    public async Task<string?> GetEmailByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        return user?.Email;
     }
 }
