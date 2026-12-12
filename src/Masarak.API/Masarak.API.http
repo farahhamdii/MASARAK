@@ -1,6 +1,41 @@
 @Masarak.API_HostAddress = http://localhost:5079
 
-GET {{Masarak.API_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register (sends a 6-digit code to the email; in dev it is written to the log)
+POST {{Masarak.API_HostAddress}}/api/auth/register
+Content-Type: application/json
 
-###
+{ "fullName": "Test User", "email": "test@example.com", "password": "Passw0rd!" }
+
+### Verify email
+POST {{Masarak.API_HostAddress}}/api/auth/verify-email
+Content-Type: application/json
+
+{ "email": "test@example.com", "code": "123456" }
+
+### Resend OTP (60s cooldown)
+POST {{Masarak.API_HostAddress}}/api/auth/resend-otp
+Content-Type: application/json
+
+{ "email": "test@example.com" }
+
+### Forgot password
+POST {{Masarak.API_HostAddress}}/api/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "test@example.com" }
+
+### Reset password
+POST {{Masarak.API_HostAddress}}/api/auth/reset-password
+Content-Type: application/json
+
+{ "email": "test@example.com", "code": "123456", "newPassword": "NewPassw0rd!" }
+
+### Google login (idToken from Google Sign-In on the client)
+POST {{Masarak.API_HostAddress}}/api/auth/google
+Content-Type: application/json
+
+{ "idToken": "<google-id-token>" }
+
+### Me
+GET {{Masarak.API_HostAddress}}/api/auth/me
+Authorization: Bearer <access-token>

@@ -1,6 +1,11 @@
 ﻿using FluentValidation;
+using Masarak.Application.Features.Auth.ForgotPassword;
+using Masarak.Application.Features.Auth.GoogleLogin;
 using Masarak.Application.Features.Auth.Login;
 using Masarak.Application.Features.Auth.Register;
+using Masarak.Application.Features.Auth.ResendOtp;
+using Masarak.Application.Features.Auth.ResetPassword;
+using Masarak.Application.Features.Auth.VerifyEmail;
 using Masarak.Infrastructure;
 using Masarak.Infrastructure.Identity;
 using MediatR;
@@ -53,6 +58,26 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IValidator<LoginCommand>,
     LoginValidator>();
+
+builder.Services.AddScoped<
+    IValidator<VerifyEmailCommand>,
+    VerifyEmailValidator>();
+
+builder.Services.AddScoped<
+    IValidator<ResendOtpCommand>,
+    ResendOtpValidator>();
+
+builder.Services.AddScoped<
+    IValidator<ForgotPasswordCommand>,
+    ForgotPasswordValidator>();
+
+builder.Services.AddScoped<
+    IValidator<ResetPasswordCommand>,
+    ResetPasswordValidator>();
+
+builder.Services.AddScoped<
+    IValidator<GoogleLoginCommand>,
+    GoogleLoginValidator>();
 
 // JWT Authentication
 var secretKey = builder.Configuration["JwtSettings:SecretKey"]

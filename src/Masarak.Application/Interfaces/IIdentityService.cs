@@ -1,4 +1,4 @@
-﻿using Masarak.Application.Models.Auth;
+using Masarak.Application.Models.Auth;
 
 namespace Masarak.Application.Interfaces;
 
@@ -20,6 +20,33 @@ public interface IIdentityService
 
     Task<bool> LogoutAsync(
         string refreshToken,
+        Guid userId,
+        CancellationToken cancellationToken);
+
+    Task<AuthActionResult> VerifyEmailAsync(
+        string email,
+        string code,
+        CancellationToken cancellationToken);
+
+    Task<AuthActionResult> ResendOtpAsync(
+        string email,
+        CancellationToken cancellationToken);
+
+    Task<AuthActionResult> ForgotPasswordAsync(
+        string email,
+        CancellationToken cancellationToken);
+
+    Task<AuthActionResult> ResetPasswordAsync(
+        string email,
+        string code,
+        string newPassword,
+        CancellationToken cancellationToken);
+
+    Task<LoginResult> LoginWithGoogleAsync(
+        GoogleUserInfo googleUser,
+        CancellationToken cancellationToken);
+
+    Task<CurrentUserResult> GetCurrentUserAsync(
         Guid userId,
         CancellationToken cancellationToken);
 }
