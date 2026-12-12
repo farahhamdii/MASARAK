@@ -1,4 +1,4 @@
-namespace Masarak.Application.Interfaces;
+﻿namespace Masarak.Application.Interfaces;
 
 public interface IEmailService
 {
