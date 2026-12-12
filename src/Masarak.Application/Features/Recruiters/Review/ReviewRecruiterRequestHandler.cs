@@ -50,7 +50,14 @@ public class ReviewRecruiterRequestHandler
                 ? $"<p>Good news! Your request for <b>{company}</b> has been approved. You can now use your recruiter account.</p>"
                 : $"<p>Your request for <b>{company}</b> was declined.</p><p>Reason: {System.Net.WebUtility.HtmlEncode(request.RejectionReason)}</p>";
 
-            await _email.SendAsync(to, subject, body, ct);
+            try
+            {
+                await _email.SendAsync(to, subject, body, ct);
+            }
+            catch (Exception)
+            {
+                // The decision is already saved; the email service logs the failure.
+            }
         }
 
         return OperationResult.Ok();

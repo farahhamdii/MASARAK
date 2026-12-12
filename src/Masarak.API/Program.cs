@@ -1,6 +1,11 @@
 ﻿using FluentValidation;
+using Masarak.Application.Features.Auth.ForgotPassword;
+using Masarak.Application.Features.Auth.GoogleLogin;
 using Masarak.Application.Features.Auth.Login;
 using Masarak.Application.Features.Auth.Register;
+using Masarak.Application.Features.Auth.ResendOtp;
+using Masarak.Application.Features.Auth.ResetPassword;
+using Masarak.Application.Features.Auth.VerifyEmail;
 using Masarak.Infrastructure;
 using Masarak.Infrastructure.Identity;
 using MediatR;
@@ -46,15 +51,13 @@ builder.Services.AddMediatR(cfg =>
         typeof(RegisterCandidateCommand).Assembly));
 
 // Validators
-//builder.Services.AddScoped<IValidator<RegisterCandidateCommand>, RegisterCandidateValidator>();
-
-//builder.Services.AddScoped<IValidator<LoginCommand>,LoginValidator>();
-
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterCandidateValidator>();
 
 // JWT Authentication
-var secretKey = builder.Configuration["JwtSettings:SecretKey"]
-    ?? throw new InvalidOperationException("JWT SecretKey is missing.");
+var secretKey = builder.Configuration["JwtSettings:SecretKey"];
+
+if (string.IsNullOrWhiteSpace(secretKey))
+    throw new InvalidOperationException("JWT SecretKey is missing. Set it with dotnet user-secrets.");
 
 var issuer = builder.Configuration["JwtSettings:Issuer"];
 var audience = builder.Configuration["JwtSettings:Audience"];
@@ -95,6 +98,14 @@ using (var scope = app.Services.CreateScope())
         .GetRequiredService<RoleManager<IdentityRole<Guid>>>();
 
     await IdentitySeeder.SeedRolesAsync(roleManager);
+
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<ApplicationUser>>();
+
+    await IdentitySeeder.SeedAdminAsync(
+        userManager,
+        builder.Configuration["AdminSeed:Email"],
+        builder.Configuration["AdminSeed:Password"]);
 }
 
 if (app.Environment.IsDevelopment())

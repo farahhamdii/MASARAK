@@ -33,7 +33,7 @@ public class RegisterRecruiterHandler
             return Fail("A company with this Tax ID is already registered.");
 
         // 2) كله في Transaction واحدة
-        return await _unitOfWork.ExecuteInTransactionAsync(async () =>
+        var registration = await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             var userResult = await _identity.RegisterUserAsync(
                 request.FullName, request.Email, request.Password, "RECRUITER", ct);
@@ -82,6 +82,12 @@ public class RegisterRecruiterHandler
                 RequestId = recruiterRequest.Id
             };
         }, ct);
+
+        // Sent only after the commit, so nobody gets a code for a rolled-back account.
+        if (registration.Succeeded)
+            await _identity.ResendOtpAsync(request.Email, ct);
+
+        return registration;
     }
 
     private static RegisterRecruiterResult Fail(string error) =>

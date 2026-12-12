@@ -3,6 +3,12 @@ using Masarak.Application.Features.Auth.Register;
 using Masarak.Application.Features.Auth.Login;
 using Masarak.Application.Features.Auth.Refresh;
 using Masarak.Application.Features.Auth.Logout;
+using Masarak.Application.Features.Auth.VerifyEmail;
+using Masarak.Application.Features.Auth.ResendOtp;
+using Masarak.Application.Features.Auth.ForgotPassword;
+using Masarak.Application.Features.Auth.ResetPassword;
+using Masarak.Application.Features.Auth.GoogleLogin;
+using Masarak.Application.Features.Auth.GetCurrentUser;
 using Masarak.Application.Models.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -48,7 +54,7 @@ public class AuthController : ControllerBase
 
         return Ok(new
         {
-            Message = "Candidate registered successfully.",
+            Message = "Candidate registered successfully. Please verify your email with the code we sent.",
             UserId = result.UserId
         });
     }
@@ -136,5 +142,142 @@ public class AuthController : ControllerBase
             Message = "Logged out successfully."
         });
     }
-}
 
+    [HttpPost("verify-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyEmail(
+        VerifyEmailCommand command,
+        [FromServices] IValidator<VerifyEmailCommand> validator,
+        CancellationToken cancellationToken)
+    {
+        var validation = await validator.ValidateAsync(command, cancellationToken);
+
+        if (!validation.IsValid)
+            return BadRequest(validation.Errors.Select(e => e.ErrorMessage));
+
+        var result = await _sender.Send(command, cancellationToken);
+
+        if (!result.Succeeded)
+            return BadRequest(result.Errors);
+
+        return Ok(new { Message = "Email verified successfully." });
+    }
+
+    [HttpPost("resend-otp")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResendOtp(
+        ResendOtpCommand command,
+        [FromServices] IValidator<ResendOtpCommand> validator,
+        CancellationToken cancellationToken)
+    {
+        var validation = await validator.ValidateAsync(command, cancellationToken);
+
+        if (!validation.IsValid)
+            return BadRequest(validation.Errors.Select(e => e.ErrorMessage));
+
+        await _sender.Send(command, cancellationToken);
+
+        // Same response whether or not the email exists.
+        return Ok(new
+        {
+            Message = "If the email is registered and not verified, a new code has been sent."
+        });
+    }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordCommand command,
+        [FromServices] IValidator<ForgotPasswordCommand> validator,
+        CancellationToken cancellationToken)
+    {
+        var validation = await validator.ValidateAsync(command, cancellationToken);
+
+        if (!validation.IsValid)
+            return BadRequest(validation.Errors.Select(e => e.ErrorMessage));
+
+        await _sender.Send(command, cancellationToken);
+
+        return Ok(new
+        {
+            Message = "If the email is registered, a reset code has been sent."
+        });
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordCommand command,
+        [FromServices] IValidator<ResetPasswordCommand> validator,
+        CancellationToken cancellationToken)
+    {
+        var validation = await validator.ValidateAsync(command, cancellationToken);
+
+        if (!validation.IsValid)
+            return BadRequest(validation.Errors.Select(e => e.ErrorMessage));
+
+        var result = await _sender.Send(command, cancellationToken);
+
+        if (!result.Succeeded)
+            return BadRequest(result.Errors);
+
+        return Ok(new { Message = "Password has been reset successfully." });
+    }
+
+    [HttpPost("google")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GoogleLogin(
+        GoogleLoginCommand command,
+        [FromServices] IValidator<GoogleLoginCommand> validator,
+        CancellationToken cancellationToken)
+    {
+        var validation = await validator.ValidateAsync(command, cancellationToken);
+
+        if (!validation.IsValid)
+            return BadRequest(validation.Errors.Select(e => e.ErrorMessage));
+
+        var result = await _sender.Send(command, cancellationToken);
+
+        if (!result.Succeeded)
+            return Unauthorized(result.Errors);
+
+        return Ok(new
+        {
+            Message = "Login successful.",
+            UserId = result.UserId,
+            Email = result.Email,
+            Roles = result.Roles,
+            AccessToken = result.AccessToken,
+            ExpiresAt = result.ExpiresAt,
+            RefreshToken = result.RefreshToken,
+            RefreshTokenExpiresAt = result.RefreshTokenExpiresAt
+        });
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> Me(CancellationToken cancellationToken)
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Unauthorized();
+
+        var result = await _sender.Send(
+            new GetCurrentUserQuery(userId),
+            cancellationToken);
+
+        if (!result.Succeeded)
+            return Unauthorized(result.Errors);
+
+        return Ok(new
+        {
+            UserId = result.UserId,
+            FullName = result.FullName,
+            Email = result.Email,
+            EmailConfirmed = result.EmailConfirmed,
+            Roles = result.Roles,
+            CreatedAt = result.CreatedAt
+        });
+    }
+}
