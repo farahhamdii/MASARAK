@@ -139,12 +139,20 @@ public class IdentityService : IIdentityService
             };
         }
 
+        // Same message as a wrong password, so lockout doesn't reveal that the account exists.
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            return FailedLogin("Invalid email or password.");
+        }
+
         var passwordValid = await _userManager.CheckPasswordAsync(
             user,
             password);
 
         if (!passwordValid)
         {
+            await _userManager.AccessFailedAsync(user);
+
             return new LoginResult
             {
                 Succeeded = false,
@@ -154,6 +162,8 @@ public class IdentityService : IIdentityService
                 }
             };
         }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
 
         if (!user.EmailConfirmed)
         {
@@ -388,11 +398,8 @@ public class IdentityService : IIdentityService
     {
         var user = await _userManager.FindByEmailAsync(email);
 
-        if (user == null || !user.IsActive)
+        if (user == null || !user.IsActive || user.EmailConfirmed)
             return AuthActionResult.Fail("Code is invalid or expired.");
-
-        if (user.EmailConfirmed)
-            return AuthActionResult.Fail("Email is already verified.");
 
         var otp = await _otpService.VerifyAsync(
             user.Email!,
@@ -492,6 +499,13 @@ public class IdentityService : IIdentityService
         if (!reset.Succeeded)
             return AuthActionResult.Fail(
                 reset.Errors.Select(e => e.Description).ToArray());
+
+        // The code proved ownership of the email, and a new password lifts any lockout.
+        user.EmailConfirmed = true;
+        user.UpdatedAt = DateTimeOffset.UtcNow;
+        await _userManager.UpdateAsync(user);
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
 
         // Kill every existing session: old refresh tokens must not survive a password reset.
         var activeTokens = await _context.RefreshTokens

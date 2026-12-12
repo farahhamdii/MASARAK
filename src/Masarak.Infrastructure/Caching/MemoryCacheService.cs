@@ -1,4 +1,4 @@
-using Masarak.Application.Interfaces;
+﻿using Masarak.Application.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Masarak.Infrastructure.Caching;
@@ -42,19 +42,14 @@ public class MemoryCacheService : ICacheService
     {
         lock (_lock)
         {
-            var current = _cache.TryGetValue(key, out long existing) ? existing : 0;
-            var next = current + 1;
+            // The expiry is stored with the counter so later increments don't extend it.
+            if (!_cache.TryGetValue(key, out Counter? counter) || counter is null)
+                counter = new Counter(0, DateTimeOffset.UtcNow.Add(ttl));
 
-            // Keep the original expiry window: only set TTL when the key is created.
-            if (current == 0)
-                _cache.Set(key, next, ttl);
-            else
-                _cache.Set(key, next, new MemoryCacheEntryOptions
-                {
-                    AbsoluteExpirationRelativeToNow = ttl
-                });
+            var next = counter with { Value = counter.Value + 1 };
+            _cache.Set(key, next, next.ExpiresAt);
 
-            return Task.FromResult(next);
+            return Task.FromResult(next.Value);
         }
     }
 
@@ -63,4 +58,6 @@ public class MemoryCacheService : ICacheService
         _cache.Remove(key);
         return Task.CompletedTask;
     }
+
+    private sealed record Counter(long Value, DateTimeOffset ExpiresAt);
 }
